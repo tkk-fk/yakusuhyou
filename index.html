@@ -1,0 +1,1702 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <title>やくすうアプリ｜特別支援教材開発研究所</title>
+  <style>
+    /* =========================================
+       基本設定・デザイン変数
+       ========================================= */
+    :root {
+      --bg-gradient: linear-gradient(160deg, #ecfdf5 0%, #f5f3ff 100%);
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+
+      --primary: #0d9488;
+      --primary-dark: #0f766e;
+      --primary-light: #f0fdfa;
+      --primary-soft: #99f6e4;
+      --danger: #ef4444;
+      --danger-light: #fef2f2;
+
+      /* タップ塗りつぶしパレット色 */
+      --paint-yellow-bg: #fde047;
+      --paint-yellow-border: #eab308;
+      --paint-yellow-text: #713f12;
+
+      --paint-blue-bg: #7dd3fc;
+      --paint-blue-border: #0284c7;
+      --paint-blue-text: #0c4a6e;
+
+      --paint-green-bg: #86efac;
+      --paint-green-border: #16a34a;
+      --paint-green-text: #14532d;
+
+      --paint-pink-bg: #f9a8d4;
+      --paint-pink-border: #db2777;
+      --paint-pink-text: #831843;
+
+      /* 公約数ハイライト色（紫系） */
+      --cd-bg: #ede9fe;
+      --cd-border: #7c3aed;
+      --cd-text: #4c1d95;
+      --cd-glow: rgba(124, 58, 237, 0.3);
+
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+      --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Yu Gothic UI", "Meiryo", sans-serif;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      min-height: 100vh;
+      min-height: 100dvh;
+      line-height: 1.5;
+      overflow-x: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    html { overscroll-behavior: none; }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      color: inherit;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* =========================================
+       トースト通知
+       ========================================= */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: #ffffff;
+      padding: 12px 22px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+      z-index: 1000;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+
+    .toast.show { opacity: 1; }
+
+    /* =========================================
+       1. 設定画面
+       ========================================= */
+    #setup-screen {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 20px 16px 40px;
+    }
+
+    .app-hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .app-title {
+      font-size: clamp(1.7rem, 5vw, 2.3rem);
+      font-weight: 800;
+      color: var(--text-main);
+      letter-spacing: 0.04em;
+    }
+
+    .card {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: var(--shadow-md);
+      border: 2px solid rgba(226, 232, 240, 0.8);
+      border-top: 6px solid var(--primary);
+      margin-bottom: 18px;
+    }
+
+    .section-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+      color: var(--text-main);
+    }
+
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    /* モード切替タブ */
+    .mode-switcher {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .mode-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px 12px;
+      border-radius: var(--radius-md);
+      border: 3px solid var(--border);
+      background: var(--surface-soft);
+      text-align: center;
+    }
+
+    .mode-btn .mode-name {
+      font-size: 1.1rem;
+      font-weight: 800;
+    }
+
+    .mode-btn.active {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      box-shadow: 0 4px 12px rgba(13, 148, 136, 0.2);
+    }
+
+    /* 順番モード設定 */
+    .order-panel {
+      background: var(--surface-soft);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      border: 1px solid var(--border);
+    }
+
+    .order-display {
+      text-align: center;
+      font-size: 1.25rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+      color: var(--primary-dark);
+    }
+
+    .order-display span {
+      display: inline-block;
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 2px 12px;
+      margin: 0 4px;
+      font-size: 1.4rem;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .circle-btn {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--primary);
+      color: var(--primary-dark);
+      font-size: 1.5rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 var(--primary-soft);
+    }
+
+    @media (hover: hover) {
+      .circle-btn:hover:not(:disabled) {
+        background: var(--primary-light);
+      }
+    }
+
+    .range-slider {
+      flex: 1;
+      min-width: 140px;
+      max-width: 260px;
+      accent-color: var(--primary);
+      height: 10px;
+      cursor: pointer;
+    }
+
+    .preset-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+    }
+
+    .chip-btn {
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #fff;
+      border: 2px solid var(--border);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .chip-btn.active {
+      background: var(--primary);
+      border-color: var(--primary-dark);
+      color: #fff;
+    }
+
+    /* カスタムモード設定 */
+    .custom-panel {
+      background: var(--surface-soft);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .custom-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .selected-preview {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+    }
+
+    .text-link-btn {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--danger);
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: var(--danger-light);
+    }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 520px) {
+      .num-grid {
+        grid-template-columns: repeat(10, 1fr);
+      }
+    }
+
+    .num-pick-btn {
+      aspect-ratio: 1 / 1;
+      min-height: 46px;
+      border-radius: 14px;
+      background: #fff;
+      border: 2px solid var(--border);
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--text-main);
+      box-shadow: 0 3px 0 var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @media (hover: hover) {
+      .num-pick-btn:hover {
+        border-color: var(--primary);
+      }
+    }
+
+    .num-pick-btn.selected {
+      background: var(--primary);
+      border-color: var(--primary-dark);
+      color: #fff;
+      box-shadow: 0 3px 0 #115e59;
+    }
+
+    /* 大きなOKボタン */
+    .ok-btn {
+      width: 100%;
+      padding: 18px 24px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #14b8a6 0%, #0d9488 100%);
+      color: #fff;
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      box-shadow: 0 6px 0 #115e59, 0 12px 24px rgba(13, 148, 136, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    @media (hover: hover) {
+      .ok-btn:hover:not(:disabled) {
+        filter: brightness(1.04);
+      }
+    }
+
+    .ok-btn:active:not(:disabled) {
+      transform: translateY(4px);
+      box-shadow: 0 2px 0 #115e59, 0 4px 10px rgba(13, 148, 136, 0.22);
+    }
+
+    /* =========================================
+       2. 約数表示画面
+       ========================================= */
+    #board-screen {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
+    }
+
+    .board-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(90deg, #0f766e 0%, #0d9488 100%);
+      border-bottom: none;
+      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.25);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-left,
+    .header-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .header-right { gap: 8px; }
+
+    .btn-back {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #fff;
+      border: 2px solid #fff;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--text-main);
+    }
+
+    @media (hover: hover) {
+      .btn-back:hover { background: #f0fdfa; }
+    }
+
+    .board-summary {
+      font-weight: 800;
+      font-size: 0.98rem;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.18);
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .btn-reset {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #fff;
+      border: 2px solid #fff;
+      color: var(--danger);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    @media (hover: hover) {
+      .btn-reset:hover { background: #fef2f2; }
+    }
+
+    .btn-print {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #fff;
+      border: 2px solid #fff;
+      color: var(--primary-dark);
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    @media (hover: hover) {
+      .btn-print:hover { background: #f0fdfa; }
+    }
+
+    .print-header { display: none; }
+
+    /* コントロールバー */
+    .toolbar {
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-label {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      margin-right: 2px;
+    }
+
+    /* カラーパレット */
+    .color-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.12);
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.95rem;
+      font-weight: 800;
+    }
+
+    .color-btn.yellow { background: var(--paint-yellow-bg); border-color: var(--paint-yellow-border); color: var(--paint-yellow-text); }
+    .color-btn.blue   { background: var(--paint-blue-bg); border-color: var(--paint-blue-border); color: var(--paint-blue-text); }
+    .color-btn.green  { background: var(--paint-green-bg); border-color: var(--paint-green-border); color: var(--paint-green-text); }
+    .color-btn.pink   { background: var(--paint-pink-bg); border-color: var(--paint-pink-border); color: var(--paint-pink-text); }
+    .color-btn.eraser { background: #fff; border-color: #94a3b8; color: #475569; font-size: 0.78rem; width: auto; padding: 0 12px; border-radius: 999px; }
+
+    .color-btn.active {
+      box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--primary);
+    }
+
+    /* 公約数ボタン */
+    .cd-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 14px;
+      background: #f5f3ff;
+      border: 2px solid #c4b5fd;
+      color: #6d28d9;
+      font-weight: 800;
+      font-size: 0.98rem;
+      box-shadow: 0 3px 0 #ddd6fe;
+    }
+
+    .cd-toggle-btn.active {
+      background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+      border-color: #6d28d9;
+      color: #fff;
+      box-shadow: 0 3px 0 #5b21b6;
+    }
+
+    /* 表示形式切替 */
+    .layout-toggle {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+    }
+
+    .layout-btn {
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .layout-btn.active {
+      background: var(--primary);
+      color: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+
+    /* 最大公約数（GCD）バナー */
+    .gcd-banner {
+      margin: 12px 14px 4px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, #faf5ff 0%, #ede9fe 100%);
+      border: 2px solid #a78bfa;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .gcd-badge {
+      background: #7c3aed;
+      color: #fff;
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .gcd-msg {
+      font-size: 1rem;
+      font-weight: 800;
+      color: #4c1d95;
+    }
+
+    .gcd-value {
+      font-size: 1.35rem;
+      font-weight: 800;
+      color: #5b21b6;
+    }
+
+    /* 約数スクロールエリア */
+    .board-scroll-wrap {
+      flex: 1;
+      overflow-x: auto;
+      overflow-y: auto;
+      padding: 12px 14px 36px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .board-table {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 100%;
+    }
+
+    /* 「同じ数でそろえる」の目盛り行 */
+    .ruler-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 4px;
+      border-bottom: 2px dashed var(--border);
+    }
+
+    .ruler-spacer {
+      position: sticky;
+      left: 0;
+      z-index: 20;
+      width: 108px;
+      min-width: 108px;
+      background: #f0fdfa;
+      padding: 6px 8px;
+      border-radius: 10px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: center;
+      align-self: stretch;
+    }
+
+    .ruler-tick {
+      width: 54px;
+      min-width: 54px;
+      text-align: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      padding: 2px 0;
+      border-radius: 6px;
+    }
+
+    .ruler-tick.is-cd {
+      background: var(--cd-bg);
+      color: #6d28d9;
+    }
+
+    /* 各約数の行 */
+    .div-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(255, 255, 255, 0.75);
+      padding: 6px 8px 6px 0;
+      border-radius: 16px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+
+    .row-label {
+      position: sticky;
+      left: 0;
+      z-index: 15;
+      width: 108px;
+      min-width: 108px;
+      padding: 12px 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 0.85rem;
+      text-align: center;
+      background: #fff;
+      border: 3px solid var(--row-color, var(--primary));
+      color: var(--row-color, var(--primary));
+      box-shadow: 0 3px 0 var(--row-color, var(--primary));
+      flex-shrink: 0;
+      align-self: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
+    }
+
+    .row-label b {
+      font-size: 1.35rem;
+      line-height: 1;
+    }
+
+    .row-label.off {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #94a3b8;
+      box-shadow: none;
+    }
+
+    .cells-container {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* 数字カード */
+    .num-cell {
+      width: 54px;
+      min-width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      font-size: 1.12rem;
+      font-weight: 800;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      user-select: none;
+      box-shadow: 0 3px 0 #cbd5e1;
+      flex-shrink: 0;
+    }
+
+    @media (hover: hover) {
+      .num-cell:hover { border-color: var(--primary); }
+    }
+
+    .num-cell.digits-3 { font-size: 1.0rem; }
+
+    /* 「同じ数でそろえる」の空きマス */
+    .empty-cell {
+      width: 54px;
+      min-width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #cbd5e1 0 3px, transparent 4px);
+      border: none;
+      flex-shrink: 0;
+    }
+
+    /* 「かけ算のペア」表示 */
+    .pair-col {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+      flex-shrink: 0;
+    }
+
+    .pair-link {
+      width: 3px;
+      height: 14px;
+      background: var(--primary-soft);
+      border-radius: 2px;
+    }
+
+    /* 手動カラー塗りつぶし */
+    .num-cell.paint-yellow {
+      background: var(--paint-yellow-bg);
+      border-color: var(--paint-yellow-border);
+      color: var(--paint-yellow-text);
+      box-shadow: 0 3px 0 #ca8a04;
+    }
+
+    .num-cell.paint-blue {
+      background: var(--paint-blue-bg);
+      border-color: var(--paint-blue-border);
+      color: var(--paint-blue-text);
+      box-shadow: 0 3px 0 #0369a1;
+    }
+
+    .num-cell.paint-green {
+      background: var(--paint-green-bg);
+      border-color: var(--paint-green-border);
+      color: var(--paint-green-text);
+      box-shadow: 0 3px 0 #15803d;
+    }
+
+    .num-cell.paint-pink {
+      background: var(--paint-pink-bg);
+      border-color: var(--paint-pink-border);
+      color: var(--paint-pink-text);
+      box-shadow: 0 3px 0 #be185d;
+    }
+
+    /* 公約数ハイライト */
+    .num-cell.cd-highlight {
+      border: 3px solid var(--cd-border);
+      box-shadow: 0 0 0 3px var(--cd-glow), 0 3px 0 #6d28d9;
+      z-index: 2;
+    }
+
+    .num-cell.cd-highlight:not(.paint-yellow):not(.paint-blue):not(.paint-green):not(.paint-pink) {
+      background: var(--cd-bg);
+      color: var(--cd-text);
+    }
+
+    .cd-tag {
+      position: absolute;
+      top: -9px;
+      right: -6px;
+      background: #db2777;
+      color: #fff;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+      line-height: 1.3;
+      pointer-events: none;
+    }
+
+    /* モバイル向け微調整 */
+    @media (max-width: 520px) {
+      .row-label,
+      .ruler-spacer {
+        width: 88px;
+        min-width: 88px;
+        font-size: 0.85rem;
+        padding: 10px 6px;
+      }
+
+      .num-cell,
+      .empty-cell,
+      .ruler-tick {
+        width: 48px;
+        min-width: 48px;
+      }
+
+      .num-cell,
+      .empty-cell {
+        height: 48px;
+        font-size: 1.02rem;
+      }
+
+      .layout-btn { padding: 7px 8px; font-size: 0.78rem; }
+
+      .board-header { padding: 8px 10px; }
+      .toolbar { padding: 10px; }
+    }
+
+    /* =========================================
+       印刷用スタイル（A4）
+       ========================================= */
+    @page { margin: 10mm; }
+
+    @media print {
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+
+      body {
+        background: #ffffff !important;
+        min-height: auto;
+      }
+
+      #setup-screen,
+      .board-header,
+      .toolbar,
+      .toast {
+        display: none !important;
+      }
+
+      #board-screen {
+        display: block !important;
+        min-height: auto;
+      }
+
+      .print-header {
+        display: flex !important;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+        border-bottom: 2px solid #334155;
+        padding-bottom: 8px;
+        margin-bottom: 12px;
+      }
+
+      .print-title {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #0f172a;
+      }
+
+      .print-name-box {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #334155;
+        white-space: nowrap;
+      }
+
+      .gcd-banner {
+        margin: 0 0 12px !important;
+        padding: 8px 12px !important;
+        box-shadow: none !important;
+        break-inside: avoid;
+      }
+
+      .board-scroll-wrap {
+        overflow: visible !important;
+        padding: 0 !important;
+      }
+
+      .board-table {
+        display: flex !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        gap: 8px !important;
+      }
+
+      .div-row {
+        align-items: flex-start;
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1;
+        box-shadow: none !important;
+        padding: 6px !important;
+        border-radius: 10px !important;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      .row-label,
+      .ruler-spacer {
+        position: static !important;
+        width: 82px !important;
+        min-width: 82px !important;
+        padding: 6px 4px !important;
+        font-size: 0.8rem !important;
+        box-shadow: none !important;
+        border-radius: 999px !important;
+        border-width: 2px !important;
+      }
+
+      .board-table.layout-packed .cells-container,
+      .board-table.layout-pair .cells-container {
+        flex-wrap: wrap !important;
+        gap: 4px !important;
+      }
+
+      .num-cell,
+      .empty-cell {
+        width: 34px !important;
+        min-width: 34px !important;
+        height: 34px !important;
+        border-radius: 50% !important;
+        font-size: 0.82rem !important;
+        box-shadow: none !important;
+      }
+
+      .num-cell.digits-3 { font-size: 0.72rem !important; }
+
+      .pair-link { height: 8px; }
+
+      .ruler-tick {
+        width: 34px !important;
+        min-width: 34px !important;
+        font-size: 0.68rem !important;
+      }
+
+      .num-cell.cd-highlight { box-shadow: none !important; }
+
+      /* 「同じ数でそろえる」は20ずつ区切って印刷 */
+      .print-block {
+        display: flex;
+        flex-direction: column;
+        gap: 1mm;
+        margin-bottom: 4mm;
+      }
+
+      .board-table.layout-aligned .div-row {
+        border: none;
+        padding: 0 !important;
+        gap: 1mm;
+        align-items: center;
+      }
+
+      .board-table.layout-aligned .ruler-row {
+        gap: 1mm;
+        padding-bottom: 0.5mm;
+      }
+
+      .board-table.layout-aligned .cells-container { gap: 1mm; }
+
+      .board-table.layout-aligned .row-label,
+      .board-table.layout-aligned .ruler-spacer {
+        width: 20mm !important;
+        min-width: 20mm !important;
+        padding: 1mm !important;
+        font-size: 8pt !important;
+      }
+
+      .board-table.layout-aligned .num-cell,
+      .board-table.layout-aligned .empty-cell,
+      .board-table.layout-aligned .ruler-tick {
+        width: 7mm !important;
+        min-width: 7mm !important;
+        font-size: 8pt !important;
+        border-radius: 50% !important;
+      }
+
+      .board-table.layout-aligned .num-cell,
+      .board-table.layout-aligned .empty-cell {
+        height: 7mm !important;
+        border-width: 1px;
+      }
+
+      .board-table.layout-aligned .num-cell.digits-3 { font-size: 6.5pt !important; }
+      .board-table.layout-aligned .num-cell.cd-highlight { border-width: 2px; }
+      .board-table.layout-aligned .cd-tag { display: none; }
+
+      .row-label.off {
+        background: #f1f5f9 !important;
+        border-color: #cbd5e1 !important;
+        color: #94a3b8 !important;
+      }
+
+      .cd-tag {
+        top: -7px;
+        right: -4px;
+        font-size: 0.52rem;
+        padding: 0 3px;
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- =========================================
+       1. 設定画面
+       ========================================= -->
+  <main id="setup-screen">
+    <header class="app-hero">
+      <h1 class="app-title">やくすうアプリ</h1>
+    </header>
+
+    <section class="card">
+      <h2 class="section-label">
+        <span class="step-num">1</span>
+        どの数の 約数を しらべる？
+      </h2>
+
+      <div class="mode-switcher" role="tablist">
+        <button type="button" id="tab-order" class="mode-btn active" role="tab" aria-selected="true">
+          <span class="mode-name">順番</span>
+        </button>
+        <button type="button" id="tab-custom" class="mode-btn" role="tab" aria-selected="false">
+          <span class="mode-name">カスタム</span>
+        </button>
+      </div>
+
+      <!-- 順番モード -->
+      <div id="panel-order" class="order-panel">
+        <div class="order-display">
+          1の約数 〜 <span id="order-max-text">20</span> の約数
+        </div>
+        <div class="stepper-row">
+          <button type="button" id="order-minus" class="circle-btn" aria-label="へらす">−</button>
+          <input type="range" id="order-slider" class="range-slider" min="2" max="100" value="20" aria-label="いくつまで">
+          <button type="button" id="order-plus" class="circle-btn" aria-label="ふやす">＋</button>
+        </div>
+        <div class="preset-chips" id="order-presets">
+          <button type="button" class="chip-btn" data-val="10">1〜10</button>
+          <button type="button" class="chip-btn active" data-val="20">1〜20</button>
+          <button type="button" class="chip-btn" data-val="30">1〜30</button>
+          <button type="button" class="chip-btn" data-val="50">1〜50</button>
+          <button type="button" class="chip-btn" data-val="100">1〜100</button>
+        </div>
+      </div>
+
+      <!-- カスタムモード -->
+      <div id="panel-custom" class="custom-panel hidden">
+        <div class="custom-header">
+          <div class="selected-preview" id="custom-preview"></div>
+          <button type="button" id="custom-clear" class="text-link-btn">ぜんぶはずす</button>
+        </div>
+        <div class="num-grid" id="custom-num-grid" aria-label="約数をしらべる数の選択ボタン">
+          <!-- JSで1〜100のボタンを生成 -->
+        </div>
+      </div>
+    </section>
+
+    <button type="button" id="start-btn" class="ok-btn">
+      <span>OK</span>
+    </button>
+  </main>
+
+  <!-- =========================================
+       2. 約数表示画面
+       ========================================= -->
+  <section id="board-screen" class="hidden">
+    <div class="print-header">
+      <div id="print-title" class="print-title">やくすうの表</div>
+      <div class="print-name-box">なまえ：＿＿＿＿＿＿＿＿＿＿＿＿</div>
+    </div>
+
+    <header class="board-header">
+      <div class="header-left">
+        <button type="button" id="back-btn" class="btn-back">← 設定にもどる</button>
+        <div id="board-summary" class="board-summary"></div>
+      </div>
+      <div class="header-right">
+        <button type="button" id="print-btn" class="btn-print">印刷する</button>
+        <button type="button" id="reset-colors-btn" class="btn-reset">色を消す</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="tool-group" role="group" aria-label="ぬる色をえらぶ">
+        <span class="tool-label">ぬる色：</span>
+        <button type="button" class="color-btn yellow active" data-color="yellow" aria-label="きいろ"></button>
+        <button type="button" class="color-btn blue" data-color="blue" aria-label="みずいろ"></button>
+        <button type="button" class="color-btn green" data-color="green" aria-label="みどり"></button>
+        <button type="button" class="color-btn pink" data-color="pink" aria-label="ピンク"></button>
+        <button type="button" class="color-btn eraser" data-color="eraser" aria-label="けしゴム">けす</button>
+      </div>
+
+      <div class="tool-group">
+        <button type="button" id="cd-btn" class="cd-toggle-btn" aria-pressed="false">
+          <span>公約数</span>
+        </button>
+
+        <div class="layout-toggle" role="group" aria-label="ならべかた切替">
+          <button type="button" id="layout-packed" class="layout-btn active">詰めて並べる</button>
+          <button type="button" id="layout-aligned" class="layout-btn">同じ数でそろえる</button>
+          <button type="button" id="layout-pair" class="layout-btn">かけ算のペア</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 最大公約数バナー -->
+    <div id="gcd-banner" class="gcd-banner hidden">
+      <span id="gcd-badge" class="gcd-badge">最大公約数</span>
+      <span id="gcd-value" class="gcd-value"></span>
+      <span id="gcd-sub" class="gcd-msg"></span>
+    </div>
+
+    <div id="board-scroll-wrap" class="board-scroll-wrap">
+      <div id="board-table" class="board-table"></div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =========================================
+         状態管理
+         ========================================= */
+      const ORDER_MIN = 2;
+      const ORDER_MAX = 100;
+      const CUSTOM_MAX = 100;
+      const PRINT_CHUNK = 20;
+
+      const state = {
+        mode: 'order',             // 'order' | 'custom'
+        orderMax: 20,              // 順番モード：1〜N
+        customSelected: [12, 18],  // カスタムモード
+
+        activeNumbers: [],
+        paintColor: 'yellow',
+        paintedCells: new Map(),   // key: `${base}-${val}`
+        showCommonDivisors: false,
+        layoutMode: 'packed',      // 'packed' | 'aligned' | 'pair'
+        gcdValue: null,
+        cdTargets: new Set(),      // 公約数をさがす対象の行
+        printing: false
+      };
+
+      const ROW_COLORS = [
+        '#0d9488', '#2563eb', '#c026d3', '#d97706', '#16a34a',
+        '#7c3aed', '#db2777', '#0284c7', '#65a30d', '#dc2626'
+      ];
+
+      const $ = (id) => document.getElementById(id);
+      const els = {
+        toast: $('toast'),
+        setupScreen: $('setup-screen'),
+        boardScreen: $('board-screen'),
+        tabOrder: $('tab-order'),
+        tabCustom: $('tab-custom'),
+        panelOrder: $('panel-order'),
+        panelCustom: $('panel-custom'),
+        orderMaxText: $('order-max-text'),
+        orderMinus: $('order-minus'),
+        orderSlider: $('order-slider'),
+        orderPlus: $('order-plus'),
+        orderPresets: $('order-presets'),
+        customPreview: $('custom-preview'),
+        customClear: $('custom-clear'),
+        customNumGrid: $('custom-num-grid'),
+        startBtn: $('start-btn'),
+        backBtn: $('back-btn'),
+        boardSummary: $('board-summary'),
+        printTitle: $('print-title'),
+        printBtn: $('print-btn'),
+        resetColorsBtn: $('reset-colors-btn'),
+        colorBtns: document.querySelectorAll('.color-btn'),
+        cdBtn: $('cd-btn'),
+        layoutPacked: $('layout-packed'),
+        layoutAligned: $('layout-aligned'),
+        layoutPair: $('layout-pair'),
+        gcdBanner: $('gcd-banner'),
+        gcdBadge: $('gcd-badge'),
+        gcdValue: $('gcd-value'),
+        gcdSub: $('gcd-sub'),
+        boardScrollWrap: $('board-scroll-wrap'),
+        boardTable: $('board-table')
+      };
+
+      /* =========================================
+         ユーティリティ（純粋関数）
+         ========================================= */
+      let toastTimer = null;
+      function showToast(message) {
+        els.toast.textContent = message;
+        els.toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+      }
+
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
+      }
+
+      // 約数を小さい順に返す
+      function getDivisors(n) {
+        const small = [];
+        const large = [];
+        for (let d = 1; d * d <= n; d++) {
+          if (n % d === 0) {
+            small.push(d);
+            if (d * d !== n) large.unshift(n / d);
+          }
+        }
+        return small.concat(large);
+      }
+
+      // かけ算のペア [[1,12],[2,6],[3,4]]（平方数は [d,d] を含む）
+      function getDivisorPairs(n) {
+        const pairs = [];
+        for (let d = 1; d * d <= n; d++) {
+          if (n % d === 0) pairs.push([d, n / d]);
+        }
+        return pairs;
+      }
+
+      function gcd(a, b) {
+        while (b) { const t = b; b = a % b; a = t; }
+        return a;
+      }
+
+      function calcGCD(numbers) {
+        if (!numbers || numbers.length === 0) return null;
+        return numbers.reduce((acc, cur) => gcd(acc, cur));
+      }
+
+      /* =========================================
+         設定画面
+         ========================================= */
+      function initSetupUI() {
+        const fragment = document.createDocumentFragment();
+        for (let i = 1; i <= CUSTOM_MAX; i++) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'num-pick-btn';
+          btn.textContent = String(i);
+          btn.dataset.num = String(i);
+          fragment.appendChild(btn);
+        }
+        els.customNumGrid.innerHTML = '';
+        els.customNumGrid.appendChild(fragment);
+        syncSetupUI();
+      }
+
+      function setOrderMax(val) {
+        state.orderMax = clamp(Number(val) || 20, ORDER_MIN, ORDER_MAX);
+        syncSetupUI();
+      }
+
+      function toggleCustomNumber(num) {
+        const idx = state.customSelected.indexOf(num);
+        if (idx >= 0) {
+          state.customSelected.splice(idx, 1);
+        } else {
+          state.customSelected.push(num);
+          state.customSelected.sort((a, b) => a - b);
+        }
+        syncSetupUI();
+      }
+
+      function syncSetupUI() {
+        const isOrder = state.mode === 'order';
+        els.tabOrder.classList.toggle('active', isOrder);
+        els.tabOrder.setAttribute('aria-selected', String(isOrder));
+        els.tabCustom.classList.toggle('active', !isOrder);
+        els.tabCustom.setAttribute('aria-selected', String(!isOrder));
+        els.panelOrder.classList.toggle('hidden', !isOrder);
+        els.panelCustom.classList.toggle('hidden', isOrder);
+
+        els.orderMaxText.textContent = String(state.orderMax);
+        els.orderSlider.value = String(state.orderMax);
+        els.orderMinus.disabled = state.orderMax <= ORDER_MIN;
+        els.orderPlus.disabled = state.orderMax >= ORDER_MAX;
+        els.orderPresets.querySelectorAll('.chip-btn').forEach(btn => {
+          btn.classList.toggle('active', Number(btn.dataset.val) === state.orderMax);
+        });
+
+        els.customPreview.textContent = state.customSelected.length === 0 ? '1つ以上えらんでね' : '';
+        const selectedSet = new Set(state.customSelected);
+        els.customNumGrid.querySelectorAll('.num-pick-btn').forEach(btn => {
+          btn.classList.toggle('selected', selectedSet.has(Number(btn.dataset.num)));
+        });
+      }
+
+      els.tabOrder.addEventListener('click', () => { state.mode = 'order'; syncSetupUI(); });
+      els.tabCustom.addEventListener('click', () => { state.mode = 'custom'; syncSetupUI(); });
+
+      els.orderMinus.addEventListener('click', () => setOrderMax(state.orderMax - 1));
+      els.orderPlus.addEventListener('click', () => setOrderMax(state.orderMax + 1));
+      els.orderSlider.addEventListener('input', (e) => setOrderMax(e.target.value));
+      els.orderPresets.addEventListener('click', (e) => {
+        const btn = e.target.closest('.chip-btn');
+        if (btn) setOrderMax(btn.dataset.val);
+      });
+
+      els.customClear.addEventListener('click', () => {
+        state.customSelected = [];
+        syncSetupUI();
+      });
+
+      els.customNumGrid.addEventListener('click', (e) => {
+        const btn = e.target.closest('.num-pick-btn');
+        if (btn) toggleCustomNumber(Number(btn.dataset.num));
+      });
+
+      els.startBtn.addEventListener('click', () => {
+        if (state.mode === 'custom' && state.customSelected.length === 0) {
+          showToast('数を 1つ以上 えらんでね！');
+          return;
+        }
+
+        state.activeNumbers = state.mode === 'order'
+          ? Array.from({ length: state.orderMax }, (_, i) => i + 1)
+          : [...state.customSelected].sort((a, b) => a - b);
+
+        state.paintedCells.clear();
+        state.showCommonDivisors = false;
+        state.layoutMode = 'packed';
+        state.cdTargets = new Set(state.activeNumbers);
+        refreshGcd();
+
+        els.setupScreen.classList.add('hidden');
+        els.boardScreen.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+
+        updateBoardSummary();
+        syncBoardControls();
+        renderBoard();
+        els.boardScrollWrap.scrollTo({ left: 0 });
+      });
+
+      /* =========================================
+         約数表示画面
+         ========================================= */
+      function updateBoardSummary() {
+        let text;
+        if (state.mode === 'order') {
+          text = `1〜${state.orderMax}の約数`;
+        } else if (state.activeNumbers.length <= 5) {
+          text = `${state.activeNumbers.join('・')}の約数`;
+        } else {
+          text = `${state.activeNumbers.slice(0, 4).join('・')}など（${state.activeNumbers.length}個）の約数`;
+        }
+        els.boardSummary.textContent = text;
+        els.printTitle.textContent = `やくすうの表：${text}`;
+      }
+
+      function getTargets() {
+        return state.activeNumbers.filter(n => state.cdTargets.has(n));
+      }
+
+      function refreshGcd() {
+        const t = getTargets();
+        state.gcdValue = t.length >= 2 ? calcGCD(t) : null;
+      }
+
+      // 対象の行すべてに共通する約数（＝最大公約数の約数）
+      function getCommonDivisors() {
+        if (getTargets().length < 2 || !state.gcdValue) return [];
+        return getDivisors(state.gcdValue);
+      }
+
+      function syncBoardControls() {
+        els.colorBtns.forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.color === state.paintColor);
+        });
+
+        els.cdBtn.classList.toggle('active', state.showCommonDivisors);
+        els.cdBtn.setAttribute('aria-pressed', String(state.showCommonDivisors));
+
+        els.layoutPacked.classList.toggle('active', state.layoutMode === 'packed');
+        els.layoutAligned.classList.toggle('active', state.layoutMode === 'aligned');
+        els.layoutPair.classList.toggle('active', state.layoutMode === 'pair');
+
+        updateGcdBanner();
+      }
+
+      function updateGcdBanner() {
+        if (!state.showCommonDivisors) {
+          els.gcdBanner.classList.add('hidden');
+          return;
+        }
+        els.gcdBanner.classList.remove('hidden');
+
+        if (getTargets().length < 2) {
+          els.gcdBadge.classList.add('hidden');
+          els.gcdValue.textContent = '';
+          els.gcdSub.textContent = '左の「○の約数」を2つ以上えらんでね';
+          return;
+        }
+        els.gcdBadge.classList.remove('hidden');
+        els.gcdValue.textContent = String(state.gcdValue);
+        els.gcdSub.textContent = '';
+      }
+
+      function createNumCell(base, val, cdSet) {
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'num-cell';
+        cell.textContent = String(val);
+        cell.dataset.base = String(base);
+        cell.dataset.val = String(val);
+        if (val >= 100) cell.classList.add('digits-3');
+
+        const painted = state.paintedCells.get(`${base}-${val}`);
+        if (painted) cell.classList.add(`paint-${painted}`);
+
+        if (state.showCommonDivisors && state.cdTargets.has(base) && cdSet.has(val)) {
+          cell.classList.add('cd-highlight');
+          if (val === state.gcdValue) {
+            const tag = document.createElement('span');
+            tag.className = 'cd-tag';
+            tag.textContent = '最大';
+            cell.appendChild(tag);
+          }
+        }
+        return cell;
+      }
+
+      function buildRuler(from, to, cdSet) {
+        const rulerRow = document.createElement('div');
+        rulerRow.className = 'ruler-row';
+        const spacer = document.createElement('div');
+        spacer.className = 'ruler-spacer';
+        rulerRow.appendChild(spacer);
+        for (let n = from; n <= to; n++) {
+          const tick = document.createElement('div');
+          tick.className = 'ruler-tick';
+          tick.textContent = String(n);
+          if (state.showCommonDivisors && cdSet.has(n)) tick.classList.add('is-cd');
+          rulerRow.appendChild(tick);
+        }
+        return rulerRow;
+      }
+
+      function buildRow(base, rowIndex, from, to, cdSet) {
+        const row = document.createElement('div');
+        row.className = 'div-row';
+
+        const label = document.createElement('button');
+        label.type = 'button';
+        label.className = 'row-label' + (state.cdTargets.has(base) ? '' : ' off');
+        label.dataset.base = String(base);
+        const num = document.createElement('b');
+        num.textContent = String(base);
+        label.appendChild(num);
+        label.appendChild(document.createTextNode('の約数'));
+        label.setAttribute('aria-label', `${base}の約数`);
+        label.style.setProperty('--row-color', ROW_COLORS[rowIndex % ROW_COLORS.length]);
+        row.appendChild(label);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'cells-container';
+
+        if (state.layoutMode === 'aligned') {
+          const divSet = new Set(getDivisors(base));
+          for (let n = from; n <= to; n++) {
+            if (divSet.has(n)) {
+              wrap.appendChild(createNumCell(base, n, cdSet));
+            } else {
+              const empty = document.createElement('div');
+              empty.className = 'empty-cell';
+              empty.setAttribute('aria-hidden', 'true');
+              wrap.appendChild(empty);
+            }
+          }
+        } else if (state.layoutMode === 'pair') {
+          getDivisorPairs(base).forEach(([a, b]) => {
+            const col = document.createElement('div');
+            col.className = 'pair-col';
+            if (a === b) {
+              col.classList.add('square');
+              col.appendChild(createNumCell(base, a, cdSet));
+            } else {
+              col.appendChild(createNumCell(base, a, cdSet));
+              const link = document.createElement('div');
+              link.className = 'pair-link';
+              link.setAttribute('aria-hidden', 'true');
+              col.appendChild(link);
+              col.appendChild(createNumCell(base, b, cdSet));
+            }
+            wrap.appendChild(col);
+          });
+        } else {
+          getDivisors(base).forEach(d => wrap.appendChild(createNumCell(base, d, cdSet)));
+        }
+
+        row.appendChild(wrap);
+        return row;
+      }
+
+      function renderBoard() {
+        els.boardTable.innerHTML = '';
+        ['packed', 'aligned', 'pair'].forEach(m => {
+          els.boardTable.classList.toggle(`layout-${m}`, state.layoutMode === m);
+        });
+
+        const fragment = document.createDocumentFragment();
+        const cdSet = new Set(getCommonDivisors());
+        const alignedMax = state.activeNumbers[state.activeNumbers.length - 1] || 1;
+
+        if (state.layoutMode === 'aligned' && state.printing) {
+          for (let from = 1; from <= alignedMax; from += PRINT_CHUNK) {
+            const to = Math.min(alignedMax, from + PRINT_CHUNK - 1);
+            const block = document.createElement('div');
+            block.className = 'print-block';
+            block.appendChild(buildRuler(from, to, cdSet));
+            // その区切りに約数が1つもない行（小さい数）は省く
+            state.activeNumbers.forEach((base, i) => {
+              if (base >= from) block.appendChild(buildRow(base, i, from, to, cdSet));
+            });
+            fragment.appendChild(block);
+          }
+        } else {
+          if (state.layoutMode === 'aligned') fragment.appendChild(buildRuler(1, alignedMax, cdSet));
+          state.activeNumbers.forEach((base, i) => {
+            fragment.appendChild(buildRow(base, i, 1, alignedMax, cdSet));
+          });
+        }
+
+        els.boardTable.appendChild(fragment);
+      }
+
+      function handleCellTap(cell, key) {
+        const currentColor = state.paintedCells.get(key);
+        cell.classList.remove('paint-yellow', 'paint-blue', 'paint-green', 'paint-pink');
+        if (state.paintColor === 'eraser' || currentColor === state.paintColor) {
+          state.paintedCells.delete(key);
+        } else {
+          state.paintedCells.set(key, state.paintColor);
+          cell.classList.add(`paint-${state.paintColor}`);
+        }
+      }
+
+      /* =========================================
+         表示画面のイベント
+         ========================================= */
+      els.backBtn.addEventListener('click', () => {
+        els.boardScreen.classList.add('hidden');
+        els.setupScreen.classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      });
+
+      function enterPrint() {
+        if (state.printing) return;
+        state.printing = true;
+        if (state.layoutMode === 'aligned' && !els.boardScreen.classList.contains('hidden')) renderBoard();
+      }
+
+      function exitPrint() {
+        if (!state.printing) return;
+        state.printing = false;
+        if (state.layoutMode === 'aligned' && !els.boardScreen.classList.contains('hidden')) renderBoard();
+      }
+
+      window.addEventListener('beforeprint', enterPrint);
+      window.addEventListener('afterprint', exitPrint);
+      if (window.matchMedia) {
+        const mq = window.matchMedia('print');
+        const onChange = (e) => (e.matches ? enterPrint() : exitPrint());
+        if (mq.addEventListener) mq.addEventListener('change', onChange);
+        else if (mq.addListener) mq.addListener(onChange);
+      }
+      window.__yakusu = { enterPrint, exitPrint, state, getDivisors, getDivisorPairs, calcGCD };
+
+      els.printBtn.addEventListener('click', () => {
+        enterPrint();
+        try {
+          window.print();
+        } catch (err) {
+          showToast('印刷ダイアログを開けませんでした。ブラウザの印刷機能をお使いください。');
+        }
+      });
+
+      els.resetColorsBtn.addEventListener('click', () => {
+        state.paintedCells.clear();
+        state.showCommonDivisors = false;
+        syncBoardControls();
+        renderBoard();
+      });
+
+      els.boardTable.addEventListener('click', (e) => {
+        const label = e.target.closest('.row-label');
+        if (label) {
+          const base = Number(label.dataset.base);
+          if (state.cdTargets.has(base)) state.cdTargets.delete(base);
+          else state.cdTargets.add(base);
+          refreshGcd();
+          syncBoardControls();
+          renderBoard();
+          return;
+        }
+        const cell = e.target.closest('.num-cell');
+        if (!cell) return;
+        handleCellTap(cell, `${cell.dataset.base}-${cell.dataset.val}`);
+      });
+
+      els.colorBtns.forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.paintColor = btn.dataset.color;
+          syncBoardControls();
+        });
+      });
+
+      els.cdBtn.addEventListener('click', () => {
+        if (!state.showCommonDivisors && getTargets().length < 2) {
+          showToast('左の「○の約数」を2つ以上えらんでね');
+          return;
+        }
+        state.showCommonDivisors = !state.showCommonDivisors;
+        syncBoardControls();
+        renderBoard();
+      });
+
+      function setLayout(mode) {
+        if (state.layoutMode === mode) return;
+        state.layoutMode = mode;
+        syncBoardControls();
+        renderBoard();
+        els.boardScrollWrap.scrollTo({ left: 0, behavior: 'smooth' });
+      }
+
+      els.layoutPacked.addEventListener('click', () => setLayout('packed'));
+      els.layoutAligned.addEventListener('click', () => setLayout('aligned'));
+      els.layoutPair.addEventListener('click', () => setLayout('pair'));
+
+      document.addEventListener('gesturestart', (e) => e.preventDefault());
+
+      initSetupUI();
+    })();
+  </script>
+</body>
+</html>
